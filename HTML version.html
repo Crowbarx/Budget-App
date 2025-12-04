@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2026 Financial OS v13</title>
+    <title>2026 Budget Tracker v1.0</title>
     
     <!-- React & ReactDOM -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -60,10 +60,11 @@
             CheckCircle: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
             XCircle: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>,
             TrendingUp: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
-            Target: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            Target: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+            Heart: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         };
 
-        const { Save, DollarSign, CreditCard, Lock, Calendar, AlertCircle, Plus, Trash2, Edit2, History, RotateCcw, Settings, Wallet, Clock, CheckCircle, XCircle, TrendingUp, Target } = Icons;
+        const { Save, DollarSign, CreditCard, Lock, Calendar, AlertCircle, Plus, Trash2, Edit2, History, RotateCcw, Settings, Wallet, Clock, CheckCircle, XCircle, TrendingUp, Target, Heart } = Icons;
 
         // --- UI Components ---
         const Card = ({ children, className = "" }) => (
@@ -79,9 +80,9 @@
             </div>
         );
 
-        const MoneyRow = ({ label, amount, subtext, colorClass = "text-slate-800", dateWarning = false, dateLabel = "", isPaid = false, isFullyFunded = false, onToggle }) => (
+        const MoneyRow = ({ label, amount, subtext, colorClass = "text-slate-800", dateWarning = false, dateLabel = "", isPaid = false, isFullyFunded = false, onToggle, isHSA = false }) => (
             <div className={`flex justify-between items-center py-3 border-b border-slate-50 last:border-0 transition-all px-2 rounded-lg ${
-                isPaid || isFullyFunded ? 'bg-green-50 border-green-200' : (dateWarning ? 'bg-orange-50 border-orange-100' : 'hover:bg-slate-50')
+                isPaid || isFullyFunded ? 'bg-green-50 border-green-200' : (isHSA ? 'bg-purple-50 border-purple-100' : (dateWarning ? 'bg-orange-50 border-orange-100' : 'hover:bg-slate-50'))
             }`}>
                 <div className="flex items-center gap-3">
                     {onToggle ? (
@@ -89,17 +90,17 @@
                             {isPaid ? <CheckCircle className="w-5 h-5"/> : <div className="w-5 h-5 border-2 border-slate-300 rounded-full hover:border-green-500"></div>}
                         </button>
                     ) : (
-                        (isPaid || isFullyFunded ? <CheckCircle className="w-5 h-5 text-green-500" /> : (dateWarning && <Clock className="w-4 h-4 text-orange-500" />))
+                        (isPaid || isFullyFunded ? <CheckCircle className="w-5 h-5 text-green-500" /> : (isHSA ? <Heart className="w-4 h-4 text-purple-500" /> : (dateWarning && <Clock className="w-4 h-4 text-orange-500" />)))
                     )}
                     
                     <div>
-                        <div className={`font-medium ${isPaid || isFullyFunded ? 'text-green-800 opacity-70' : (dateWarning ? 'text-orange-800' : 'text-slate-700')}`}>{label}</div>
-                        {subtext && <div className={`text-xs font-medium ${isPaid || isFullyFunded ? 'text-green-600 opacity-60' : (dateWarning ? 'text-orange-600' : 'text-slate-400')}`}>{subtext}</div>}
+                        <div className={`font-medium ${isPaid || isFullyFunded ? 'text-green-800 opacity-70' : (isHSA ? 'text-purple-800' : (dateWarning ? 'text-orange-800' : 'text-slate-700'))}`}>{label}</div>
+                        {subtext && <div className={`text-xs font-medium ${isPaid || isFullyFunded ? 'text-green-600 opacity-60' : (isHSA ? 'text-purple-600' : (dateWarning ? 'text-orange-600' : 'text-slate-400'))}`}>{subtext}</div>}
                     </div>
                 </div>
                 <div className="text-right">
                     {dateLabel && !isPaid && !isFullyFunded && <div className="text-xs text-slate-400 font-medium mb-0.5">{dateLabel}</div>}
-                    <div className={`font-mono font-bold text-lg ${isPaid || isFullyFunded ? 'text-green-400' : colorClass}`}>
+                    <div className={`font-mono font-bold text-lg ${isPaid || isFullyFunded ? 'text-green-400' : (isHSA ? 'text-purple-600' : colorClass)}`}>
                         {amount < 0 ? '-' : ''}${Math.abs(amount).toFixed(2)}
                     </div>
                 </div>
@@ -125,6 +126,7 @@
             const [isEditing, setIsEditing] = useState(false);
             const [editData, setEditData] = useState({ ...item });
 
+            // Smart Date Formatter
             const formatDateDisplay = (dateVal) => {
                 if (!dateVal) return "-";
                 if (typeof dateVal === 'number' || !isNaN(parseInt(dateVal)) && String(dateVal).length <= 2) {
@@ -148,6 +150,7 @@
                 onUpdate(item.id, { ...item, paid: !item.paid });
             };
 
+            // Calculate progress for yearly items
             const isFullyFunded = type === 'yearly' && item.savedSoFar >= item.totalCost && item.totalCost > 0;
 
             if (isEditing) {
@@ -163,11 +166,11 @@
                         {type !== 'assets' && type !== 'liabilities' && (
                             <td className="p-2">
                                 <input 
-                                    type={type === 'yearly' ? "text" : "number"}
-                                    className="w-16 p-1 border rounded text-sm"
+                                    type={type === 'yearly' || type === 'medical' ? "text" : "number"}
+                                    className="w-24 p-1 border rounded text-sm"
                                     value={editData.date} 
                                     onChange={e => setEditData({...editData, date: e.target.value})}
-                                    placeholder={type === 'yearly' ? "MM/DD" : "Day"}
+                                    placeholder={type === 'yearly' ? "MM/DD" : (type === 'medical' ? "MM/DD/YYYY" : "Day")}
                                 />
                             </td>
                         )}
@@ -214,7 +217,7 @@
             return (
                 <tr className={`group transition-colors ${item.paid || isFullyFunded ? 'bg-green-50' : 'hover:bg-slate-50'}`}>
                     <td className="p-3 font-medium text-slate-700 flex items-center gap-2">
-                        {type !== 'assets' && type !== 'liabilities' && (
+                        {type !== 'assets' && type !== 'liabilities' && type !== 'medical' && (
                             <button onClick={togglePaid} className={`transition-colors ${item.paid || isFullyFunded ? 'text-green-600' : 'text-slate-300 hover:text-green-500'}`}>
                                 {item.paid || isFullyFunded ? <CheckCircle className="w-5 h-5"/> : <div className="w-5 h-5 border-2 border-slate-300 rounded-full hover:border-green-500"></div>}
                             </button>
@@ -283,7 +286,7 @@
                             <tr>
                                 <th className="p-3">Item Name</th>
                                 {type !== 'assets' && type !== 'liabilities' && (
-                                    <th className="p-3">{type === 'yearly' ? 'Due Date' : 'Due Day'}</th>
+                                    <th className="p-3">{type === 'yearly' ? 'Due Date' : (type === 'medical' ? 'Appt Date' : 'Due Day')}</th>
                                 )}
                                 <th className="p-3">{type === 'yearly' ? 'Saved' : (type === 'assets' || type === 'liabilities' ? 'Value' : 'Cost')}</th>
                                 {type === 'yearly' && <th className="p-3">Goal</th>}
@@ -312,9 +315,9 @@
                                 {type !== 'assets' && type !== 'liabilities' && (
                                     <td className="p-2">
                                         <input 
-                                            type={type === 'yearly' ? "text" : "number"} 
-                                            placeholder={type === 'yearly' ? "MM/DD" : "Day"}
-                                            className="w-20 p-2 border border-slate-200 rounded text-sm focus:border-green-500 focus:outline-none"
+                                            type={type === 'yearly' || type === 'medical' ? "text" : "number"} 
+                                            placeholder={type === 'yearly' ? "MM/DD" : (type === 'medical' ? "MM/DD/YYYY" : "Day")}
+                                            className="w-24 p-2 border border-slate-200 rounded text-sm focus:border-green-500 focus:outline-none"
                                             value={newItem.date}
                                             onChange={e => setNewItem({...newItem, date: e.target.value})}
                                         />
@@ -394,15 +397,17 @@
             const [funMoneyCap, setFunMoneyCap] = useState(350);
             
             const [data, setData] = useState(() => {
-                const saved = localStorage.getItem('budgetData_v13');
+                const saved = localStorage.getItem('budgetData_v15');
                 return saved ? JSON.parse(saved) : {
                     invisibleSavings: 275,
                     funMoneyCap: 350,
                     funMoneyTransferred: false,
+                    extraSavingsTransferred: false,
                     assets: [
                         { id: 1, name: 'Savings Balances', cost: 0 },
                         { id: 2, name: '401k Investment', cost: 53411.29 },
                         { id: 3, name: 'Roth IRA', cost: 966.26 },
+                        { id: 4, name: 'HSA / Medical', cost: 0 },
                     ],
                     liabilities: [
                         { id: 1, name: '401k Loan Balance', cost: 19545.38 },
@@ -423,13 +428,18 @@
                         { id: 2, name: 'Food (Walmart)', cost: 125.00, date: '', paid: false },
                         { id: 3, name: 'Gas', cost: 15.00, date: '', paid: false },
                     ],
+                    medicalExpenses: [],
                     history: []
                 };
             });
 
+            // Clean up old data structures
             useEffect(() => {
                 if(!data.netWorth && !data.assets) {
                     setData(prev => ({...prev, assets: [], liabilities: []}));
+                }
+                if(!data.medicalExpenses) {
+                    setData(prev => ({...prev, medicalExpenses: []}));
                 }
             }, []);
 
@@ -439,7 +449,7 @@
 
             useEffect(() => {
                 const updatedData = { ...data, funMoneyCap };
-                localStorage.setItem('budgetData_v13', JSON.stringify(updatedData));
+                localStorage.setItem('budgetData_v15', JSON.stringify(updatedData));
                 setData(updatedData);
             }, [data, funMoneyCap]);
 
@@ -462,6 +472,10 @@
             
             const toggleFunMoneyTransfer = () => {
                 setData(prev => ({ ...prev, funMoneyTransferred: !prev.funMoneyTransferred }));
+            };
+            
+            const toggleExtraSavingsTransfer = () => {
+                setData(prev => ({ ...prev, extraSavingsTransferred: !prev.extraSavingsTransferred }));
             };
 
             const getMonthName = (monthIndex) => {
@@ -522,7 +536,8 @@
                     return `${getMonthName(due.getMonth())} ${day}`;
                 }
                 if (typeof dayOrDate === 'string' && dayOrDate.includes('/')) {
-                    const [m, d] = dayOrDate.split('/');
+                    const [m, d, y] = dayOrDate.split('/');
+                    if (y) return `${getMonthName(parseInt(m)-1)} ${d}`; // Full date
                     return `${getMonthName(parseInt(m)-1)} ${d}`;
                 }
                 return dayOrDate;
@@ -532,10 +547,19 @@
                 if (!dueDay) return false;
                 
                 if (typeof dueDay === 'string' && dueDay.includes('/')) {
-                    const [m, d] = dueDay.split('/');
+                    const parts = dueDay.split('/');
+                    const m = parseInt(parts[0]);
+                    const d = parseInt(parts[1]);
+                    // Check if it has a year
+                    if (parts.length === 3) {
+                        const y = parseInt(parts[2]);
+                        const dateExact = new Date(y, m-1, d);
+                        return dateExact >= periodStart && dateExact <= periodEnd;
+                    }
+                    
                     const year = periodStart.getFullYear();
-                    const dateCurrent = new Date(year, parseInt(m)-1, parseInt(d));
-                    const dateNext = new Date(year + 1, parseInt(m)-1, parseInt(d));
+                    const dateCurrent = new Date(year, m-1, d);
+                    const dateNext = new Date(year + 1, m-1, d);
                     return (dateCurrent >= periodStart && dateCurrent <= periodEnd) || (dateNext >= periodStart && dateNext <= periodEnd);
                 }
 
@@ -566,15 +590,16 @@
             const yearlyDueCost = yearlyBillsDueNow.reduce((acc, item) => acc + (item.totalCost - item.savedSoFar), 0);
             const yearlyBillsComingSoon = yearlyBillsWithAutoCost.filter(item => isDueSoon(item.date) && !isDueThisCycle(item.date));
 
-            const totalYearlyPerCheck = yearlyBillsWithAutoCost.reduce((acc, item) => {
-                if (item.paid) return acc;
-                if (isDueThisCycle(item.date)) return acc; 
+            // Budgeted Sinking Funds (Assuming nothing is paid yet to calculate overflow correctly)
+            const budgetedSinkingFunds = yearlyBillsWithAutoCost.reduce((acc, item) => {
+                if (isDueThisCycle(item.date)) return acc; // Don't save if due
                 return acc + item.autoCost;
             }, 0);
             
             // 2. Monthly Bills
             const billsDueNow = data.monthlyBills.filter(item => isDueThisCycle(item.date) && !item.paid);
             const billsDueCost = billsDueNow.reduce((acc, item) => acc + item.cost, 0);
+            const budgetedBills = data.monthlyBills.filter(item => isDueThisCycle(item.date)).reduce((acc, item) => acc + item.cost, 0);
 
             // 3. Living Expenses
             const livingExpensesDue = data.cardExpenses.filter(item => {
@@ -583,40 +608,53 @@
                 return isDueThisCycle(item.date);
             });
             const livingExpensesCost = livingExpensesDue.reduce((acc, item) => acc + item.cost, 0);
+            
+            // Budgeted Living
+            const budgetedLiving = data.cardExpenses.filter(item => {
+                if (!item.date) return true; 
+                return isDueThisCycle(item.date);
+            }).reduce((acc, item) => acc + item.cost, 0);
+            
+            // 4. Medical (HSA) - Info Only
+            const medicalDueNow = data.medicalExpenses ? data.medicalExpenses.filter(item => isDueThisCycle(item.date)) : [];
 
-            // 4. Totals
-            const mustPayNow = billsDueCost + livingExpensesCost + yearlyDueCost;
-            const totalToSavings = totalYearlyPerCheck;
+            // 5. Totals (Planning Phase) for Overflow Calculation
+            const mustPayBudgeted = budgetedBills + budgetedLiving + yearlyDueCost; // Using actual due cost for yearly
+            const remainingForCardBudgeted = Math.max(0, depositAmount - budgetedSinkingFunds);
+            let rawFunMoneyBudgeted = Math.max(0, remainingForCardBudgeted - mustPayBudgeted);
             
-            const remainingForCard = Math.max(0, depositAmount - totalToSavings);
-            let rawFunMoney = Math.max(0, remainingForCard - mustPayNow);
-            
-            let finalFunMoney = rawFunMoney;
+            let finalFunMoney = rawFunMoneyBudgeted;
             let overflowSavings = 0;
-            if (rawFunMoney > funMoneyCap) {
+            if (rawFunMoneyBudgeted > funMoneyCap) {
                 finalFunMoney = funMoneyCap;
-                overflowSavings = rawFunMoney - funMoneyCap;
+                overflowSavings = rawFunMoneyBudgeted - funMoneyCap;
             }
             
-            const totalToCard = mustPayNow + finalFunMoney;
+            // 6. Real-Time Transfer Amounts (Subtracting Paid)
+            // Sinking Funds to Transfer = Budgeted Sinking Funds - (Sum of Paid Sinking Funds)
+            const paidSinkingFunds = yearlyBillsWithAutoCost.filter(item => item.paid && !isDueThisCycle(item.date)).reduce((acc, item) => acc + item.autoCost, 0);
+            const totalSinkingTransferNeeded = Math.max(0, budgetedSinkingFunds - paidSinkingFunds);
             
-            // DISPLAY LOGIC: Subtract Fun Money if Transferred
+            const totalToCard = billsDueCost + livingExpensesCost + yearlyDueCost + finalFunMoney;
+            
+            // DISPLAY LOGIC
             const displayTransferToCard = data.funMoneyTransferred ? (totalToCard - finalFunMoney) : totalToCard;
+            
+            // Savings Display: Sinking Transfer + Overflow (if not transferred)
+            const displayTransferToSavings = totalSinkingTransferNeeded + (data.extraSavingsTransferred ? 0 : overflowSavings);
 
             const logPaycheck = () => {
-                // Calculate ACTUALS for history
-                // Bills Paid = Cost of all Checked Items this cycle
+                // Actuals
                 const getPaidSum = (list) => list.filter(i => i.paid).reduce((acc, i) => acc + i.cost, 0);
                 const billsPaidActual = getPaidSum(data.monthlyBills) + getPaidSum(data.cardExpenses); 
                 
-                // Savings = Invisible + Auto Sinking (if not paid) + Extra
-                const savingsActual = data.invisibleSavings + totalToSavings + overflowSavings;
+                const savingsMovedActual = paidSinkingFunds + (data.extraSavingsTransferred ? overflowSavings : 0) + data.invisibleSavings;
 
                 const newLog = {
                     id: Date.now(),
                     date: payDate,
                     deposit: depositAmount,
-                    sentToSavings: savingsActual,
+                    sentToSavings: savingsMovedActual,
                     billsPaid: billsPaidActual,
                     funMoney: finalFunMoney
                 };
@@ -629,11 +667,12 @@
                     monthlyBills: uncheckAll(data.monthlyBills),
                     cardExpenses: uncheckAll(data.cardExpenses),
                     yearlyBills: uncheckAll(data.yearlyBills),
-                    funMoneyTransferred: false
+                    funMoneyTransferred: false,
+                    extraSavingsTransferred: false
                 };
 
                 setData(newData);
-                localStorage.setItem('budgetData_v13', JSON.stringify(newData));
+                localStorage.setItem('budgetData_v15', JSON.stringify(newData));
                 alert("Flow Logged! All 'Paid' checks have been reset.");
             };
 
@@ -671,7 +710,7 @@
                     {/* Header */}
                     <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-6">
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">2026 Financial OS</h1>
+                            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">2026 Crowbar's Budget Dashboard</h1>
                             <p className="text-slate-500 font-medium">Checking → Savings & Card</p>
                         </div>
                         
@@ -742,8 +781,8 @@
                                     
                                     <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-2xl shadow-xl shadow-blue-500/20 relative overflow-hidden">
                                         <div className="text-blue-100 text-xs font-bold uppercase mb-2 tracking-wider">Transfer to Chime Savings</div>
-                                        <div className="text-4xl font-bold font-mono tracking-tighter">${(totalToSavings + overflowSavings).toFixed(2)}</div>
-                                        {overflowSavings > 0 && <div className="text-xs text-blue-200 mt-1 font-medium">+ ${overflowSavings.toFixed(2)} Extra Savings Included</div>}
+                                        <div className="text-4xl font-bold font-mono tracking-tighter">${displayTransferToSavings.toFixed(2)}</div>
+                                        {overflowSavings > 0 && !data.extraSavingsTransferred && <div className="text-xs text-blue-200 mt-1 font-medium">+ ${overflowSavings.toFixed(2)} Extra Savings Included</div>}
                                     </div>
 
                                     <Card className="p-0 overflow-hidden">
@@ -771,7 +810,23 @@
                                                 );
                                             })}
                                             {overflowSavings > 0 && (
-                                                <MoneyRow label="Extra Savings" amount={overflowSavings} subtext="From Surplus" colorClass="text-green-600" />
+                                                <div className="flex justify-between items-center py-3 border-b border-slate-50 px-2 rounded-lg bg-green-50/50">
+                                                    <div>
+                                                        <div className="font-medium text-green-800">Extra Savings / Surplus</div>
+                                                        <div className="text-xs font-medium text-green-600 opacity-60">Move to Savings</div>
+                                                    </div>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="font-mono font-bold text-lg text-green-600">${overflowSavings.toFixed(2)}</div>
+                                                        <label className="flex items-center gap-2 cursor-pointer">
+                                                            <input 
+                                                                type="checkbox" 
+                                                                checked={data.extraSavingsTransferred} 
+                                                                onChange={toggleExtraSavingsTransfer}
+                                                                className="w-5 h-5 text-green-600 rounded focus:ring-green-500"
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                </div>
                                             )}
                                         </div>
                                         
@@ -818,6 +873,24 @@
                                                     <div key={item.id} className="flex justify-between items-center text-xs text-orange-800 bg-white/50 p-2 rounded mb-1">
                                                         <span>{item.name}</span>
                                                         <span className="font-bold">{getFormattedDueDate(item.date)}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        
+                                        {/* HSA / MEDICAL ALERT SECTION */}
+                                        {medicalDueNow.length > 0 && (
+                                            <div className="bg-purple-50 border-b border-purple-100 p-3">
+                                                <div className="text-xs font-bold text-purple-700 uppercase mb-2 flex items-center gap-2">
+                                                    <Heart className="w-3 h-3" /> Medical (HSA) Due
+                                                </div>
+                                                {medicalDueNow.map(item => (
+                                                    <div key={item.id} className="flex justify-between items-center text-xs text-purple-800 bg-white/50 p-2 rounded mb-1">
+                                                        <span>{item.name}</span>
+                                                        <div className="text-right">
+                                                            <span className="block font-bold">${item.cost.toFixed(2)}</span>
+                                                            <span className="text-[10px] opacity-70">Paid by HSA</span>
+                                                        </div>
                                                     </div>
                                                 ))}
                                             </div>
@@ -951,7 +1024,7 @@
 
                             <Card className="p-6">
                                 <div className="flex justify-between items-center mb-4">
-                                    <SectionHeader title="Living Expenses" icon={CreditCard} />
+                                    <SectionHeader title="Paycheck Expenses" icon={CreditCard} />
                                     <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded font-bold">Paid by Credit Builder</span>
                                 </div>
                                 <p className="text-xs text-slate-500 mb-2">Click icon to Mark Paid. Pencil to Edit.</p>
@@ -960,7 +1033,7 @@
 
                             <Card className="p-6">
                                 <div className="flex justify-between items-center mb-4">
-                                    <SectionHeader title="Yearly Sinking Funds" icon={Calendar} />
+                                    <SectionHeader title="Yearly Expenses" icon={Calendar} />
                                     <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded font-bold">Hold in Savings</span>
                                 </div>
                                 <p className="text-xs text-slate-500 mb-2">Auto-Calculates "Save/Mo" based on Paydays left.</p>
@@ -974,6 +1047,15 @@
                                 </div>
                                 <p className="text-xs text-slate-500 mb-2">Use the checkmark to track what you have paid this month. It resets manually.</p>
                                 <EditableTable items={data.monthlyBills} type="monthly" onUpdate={(id, item) => updateItem('monthlyBills', id, item)} onAdd={(i) => addItem('monthlyBills', i)} onRemove={(id) => removeItem('monthlyBills', id)} />
+                            </Card>
+                            
+                            <Card className="p-6 md:col-span-2 border-purple-100">
+                                <div className="flex justify-between items-center mb-4">
+                                    <SectionHeader title="HSA / Medical Expenses" icon={Heart} color="text-purple-600" />
+                                    <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-bold">Paid by HSA</span>
+                                </div>
+                                <p className="text-xs text-slate-500 mb-2">Log appointments here. They will appear on the Dashboard when due, but won't impact cash flow.</p>
+                                <EditableTable items={data.medicalExpenses} type="medical" onUpdate={(id, item) => updateItem('medicalExpenses', id, item)} onAdd={(i) => addItem('medicalExpenses', i)} onRemove={(id) => removeItem('medicalExpenses', id)} />
                             </Card>
                         </div>
                     )}
@@ -1032,7 +1114,7 @@
                                     <div className="text-xl font-bold text-slate-800">${totalDeposited.toLocaleString()}</div>
                                 </div>
                                 <div className="bg-green-50 p-4 rounded-xl border border-green-100">
-                                    <div className="text-xs font-bold text-green-600 uppercase">Total Saved (All Sources)</div>
+                                    <div className="text-xs font-bold text-green-600 uppercase">Actual Savings Transferred</div>
                                     <div className="text-xl font-bold text-green-700">${totalSaved.toLocaleString()}</div>
                                 </div>
                             </div>
@@ -1050,7 +1132,7 @@
                                                 <th className="p-3">Date</th>
                                                 <th className="p-3 text-right">Deposit</th>
                                                 <th className="p-3 text-right text-blue-600">Bills Paid</th>
-                                                <th className="p-3 text-right text-green-600">Saved</th>
+                                                <th className="p-3 text-right text-green-600">Actual Saved</th>
                                                 <th className="p-3 text-right">Fun $</th>
                                                 <th className="p-3 text-right"></th>
                                             </tr>
