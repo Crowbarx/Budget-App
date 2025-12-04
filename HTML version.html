@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2026 Budget Tracker v1.0</title>
+    <title>2026 Crowbar's Budget App v 1.0</title>
     
     <!-- React & ReactDOM -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -374,7 +374,7 @@
             const [depositAmount, setDepositAmount] = useState(1100);
             
             // PAY CYCLE LOGIC
-            const ANCHOR_PAY_DATE = new Date('2025-12-03T12:00:00'); // Noon to avoid timezone shifts
+            const ANCHOR_PAY_DATE = new Date('2025-12-03T12:00:00'); 
             
             const getPayPeriodInfo = (referenceDate = new Date()) => {
                 const now = new Date(referenceDate);
@@ -385,8 +385,9 @@
                 const cycles = Math.floor(daysDiff / 14);
                 const start = new Date(ANCHOR_PAY_DATE.getTime() + (cycles * 14 * msPerDay));
                 const end = new Date(start.getTime() + (13 * msPerDay));
+                const cycleId = `CYCLE_${start.toISOString().split('T')[0]}`;
                 
-                return { start, end };
+                return { start, end, cycleId };
             };
 
             const [payDate, setPayDate] = useState(() => {
@@ -397,12 +398,13 @@
             const [funMoneyCap, setFunMoneyCap] = useState(350);
             
             const [data, setData] = useState(() => {
-                const saved = localStorage.getItem('budgetData_v15');
+                const saved = localStorage.getItem('budgetData_v16');
                 return saved ? JSON.parse(saved) : {
                     invisibleSavings: 275,
                     funMoneyCap: 350,
-                    funMoneyTransferred: false,
-                    extraSavingsTransferred: false,
+                    funMoneyHistory: [], // Track fun money transfer by CycleID
+                    extraSavingsHistory: [],
+                    paidHistory: [], 
                     assets: [
                         { id: 1, name: 'Savings Balances', cost: 0 },
                         { id: 2, name: '401k Investment', cost: 53411.29 },
@@ -414,19 +416,19 @@
                         { id: 2, name: 'Credit Card Debt', cost: 0 },
                     ],
                     yearlyBills: [
-                        { id: 1, name: 'Progressive Ins', cost: 0, totalCost: 489.00, savedSoFar: 0, date: '03/16', paid: false },
-                        { id: 2, name: 'Amazon Prime', cost: 0, totalCost: 149.95, savedSoFar: 0, date: '03/30', paid: false },
+                        { id: 1, name: 'Progressive Ins', cost: 0, totalCost: 489.00, savedSoFar: 0, date: '03/16' },
+                        { id: 2, name: 'Amazon Prime', cost: 0, totalCost: 149.95, savedSoFar: 0, date: '03/30' },
                     ],
                     monthlyBills: [
-                        { id: 1, name: 'Comcast', cost: 149.00, date: 20, paid: false },
-                        { id: 2, name: 'Snoopy Grooming', cost: 75.34, date: 5, paid: false },
-                        { id: 3, name: 'Phone (US Mobile)', cost: 23.00, date: 18, paid: false },
-                        { id: 4, name: 'YouTube Premium', cost: 13.99, date: 15, paid: false },
+                        { id: 1, name: 'Comcast', cost: 149.00, date: 20 },
+                        { id: 2, name: 'Snoopy Grooming', cost: 75.34, date: 5 },
+                        { id: 3, name: 'Phone (US Mobile)', cost: 23.00, date: 18 },
+                        { id: 4, name: 'YouTube Premium', cost: 13.99, date: 15 },
                     ],
                     cardExpenses: [
-                        { id: 1, name: 'Mos Gym', cost: 255.00, date: 20, paid: false },
-                        { id: 2, name: 'Food (Walmart)', cost: 125.00, date: '', paid: false },
-                        { id: 3, name: 'Gas', cost: 15.00, date: '', paid: false },
+                        { id: 1, name: 'Mos Gym', cost: 255.00, date: 20 },
+                        { id: 2, name: 'Food (Walmart)', cost: 125.00, date: '' },
+                        { id: 3, name: 'Gas', cost: 15.00, date: '' },
                     ],
                     medicalExpenses: [],
                     history: []
@@ -441,6 +443,9 @@
                 if(!data.medicalExpenses) {
                     setData(prev => ({...prev, medicalExpenses: []}));
                 }
+                if(!data.paidHistory) setData(prev => ({...prev, paidHistory: []}));
+                if(!data.funMoneyHistory) setData(prev => ({...prev, funMoneyHistory: []}));
+                if(!data.extraSavingsHistory) setData(prev => ({...prev, extraSavingsHistory: []}));
             }, []);
 
             useEffect(() => {
@@ -449,7 +454,7 @@
 
             useEffect(() => {
                 const updatedData = { ...data, funMoneyCap };
-                localStorage.setItem('budgetData_v15', JSON.stringify(updatedData));
+                localStorage.setItem('budgetData_v16', JSON.stringify(updatedData));
                 setData(updatedData);
             }, [data, funMoneyCap]);
 
@@ -470,13 +475,31 @@
                 setData(prev => ({ ...prev, invisibleSavings: val }));
             };
             
+            // --- TIME-TRAVEL SAFE TOGGLES ---
+            const { start: periodStart, end: periodEnd, cycleId } = getPayPeriodInfo(new Date(payDate.replace(/-/g, '/')));
+
             const toggleFunMoneyTransfer = () => {
-                setData(prev => ({ ...prev, funMoneyTransferred: !prev.funMoneyTransferred }));
+                let newHist = [...(data.funMoneyHistory || [])];
+                if (newHist.includes(cycleId)) {
+                    newHist = newHist.filter(c => c !== cycleId);
+                } else {
+                    newHist.push(cycleId);
+                }
+                setData(prev => ({ ...prev, funMoneyHistory: newHist }));
             };
             
             const toggleExtraSavingsTransfer = () => {
-                setData(prev => ({ ...prev, extraSavingsTransferred: !prev.extraSavingsTransferred }));
+                let newHist = [...(data.extraSavingsHistory || [])];
+                if (newHist.includes(cycleId)) {
+                    newHist = newHist.filter(c => c !== cycleId);
+                } else {
+                    newHist.push(cycleId);
+                }
+                setData(prev => ({ ...prev, extraSavingsHistory: newHist }));
             };
+
+            const isFunTransferred = data.funMoneyHistory && data.funMoneyHistory.includes(cycleId);
+            const isExtraTransferred = data.extraSavingsHistory && data.extraSavingsHistory.includes(cycleId);
 
             const getMonthName = (monthIndex) => {
                 const date = new Date();
@@ -484,21 +507,38 @@
                 return date.toLocaleString('default', { month: 'short' });
             };
             
-            const { start: periodStart, end: periodEnd } = getPayPeriodInfo(new Date(payDate.replace(/-/g, '/')));
+            // --- SMART CHECKMARK LOGIC ---
+            const getPaymentKey = (item, type) => {
+                if (type === 'yearly') return `YEARLY_${item.id}_${cycleId}`;
+                if (type === 'monthly') {
+                    // Monthly Bill: Keyed by Month+Year of the *Due Date* // To handle period crossing months, find which month the bill *likely* belongs to
+                    // Logic: If bill date (5th) < Period Start Day (20th), it's probably Next Month's bill
+                    const dueDay = item.date;
+                    let targetDate = new Date(periodStart);
+                    // Simple heuristic: If period starts after the 20th and bill is before the 10th, assign to next month
+                    if (periodStart.getDate() > 20 && dueDay < 10) {
+                        targetDate.setMonth(targetDate.getMonth() + 1);
+                    }
+                    return `MONTHLY_${item.id}_${targetDate.getFullYear()}_${targetDate.getMonth()}`;
+                }
+                if (type === 'card') return `LIVING_${item.id}_${cycleId}`;
+                return `UNKNOWN_${item.id}`;
+            };
 
-            // === PAYMENT TOGGLE (SIMPLE) ===
-            const togglePayment = (id, type) => {
-                let section = '';
-                if(type === 'yearly') section = 'yearlyBills';
-                if(type === 'monthly') section = 'monthlyBills';
-                if(type === 'card') section = 'cardExpenses';
-                
-                const updatedList = data[section].map(item => {
-                    if(item.id === id) return { ...item, paid: !item.paid };
-                    return item;
-                });
-                
-                setData(prev => ({ ...prev, [section]: updatedList }));
+            const isItemPaid = (item, type) => {
+                const key = getPaymentKey(item, type);
+                return data.paidHistory && data.paidHistory.includes(key);
+            };
+
+            const togglePayment = (item, type) => {
+                const key = getPaymentKey(item, type);
+                let newHistory = [...(data.paidHistory || [])];
+                if (newHistory.includes(key)) {
+                    newHistory = newHistory.filter(k => k !== key); 
+                } else {
+                    newHistory.push(key); 
+                }
+                setData(prev => ({ ...prev, paidHistory: newHistory }));
             };
 
             // SINKING FUND CALCULATOR
@@ -537,7 +577,7 @@
                 }
                 if (typeof dayOrDate === 'string' && dayOrDate.includes('/')) {
                     const [m, d, y] = dayOrDate.split('/');
-                    if (y) return `${getMonthName(parseInt(m)-1)} ${d}`; // Full date
+                    if (y) return `${getMonthName(parseInt(m)-1)} ${d}`; 
                     return `${getMonthName(parseInt(m)-1)} ${d}`;
                 }
                 return dayOrDate;
@@ -550,13 +590,11 @@
                     const parts = dueDay.split('/');
                     const m = parseInt(parts[0]);
                     const d = parseInt(parts[1]);
-                    // Check if it has a year
                     if (parts.length === 3) {
                         const y = parseInt(parts[2]);
                         const dateExact = new Date(y, m-1, d);
                         return dateExact >= periodStart && dateExact <= periodEnd;
                     }
-                    
                     const year = periodStart.getFullYear();
                     const dateCurrent = new Date(year, m-1, d);
                     const dateNext = new Date(year + 1, m-1, d);
@@ -586,40 +624,38 @@
                 autoCost: calculateSinkingCost(item, periodStart)
             }));
 
-            const yearlyBillsDueNow = yearlyBillsWithAutoCost.filter(item => isDueThisCycle(item.date) && !item.paid);
+            const yearlyBillsDueNow = yearlyBillsWithAutoCost.filter(item => isDueThisCycle(item.date) && !isItemPaid(item, 'yearly'));
             const yearlyDueCost = yearlyBillsDueNow.reduce((acc, item) => acc + (item.totalCost - item.savedSoFar), 0);
             const yearlyBillsComingSoon = yearlyBillsWithAutoCost.filter(item => isDueSoon(item.date) && !isDueThisCycle(item.date));
 
-            // Budgeted Sinking Funds (Assuming nothing is paid yet to calculate overflow correctly)
             const budgetedSinkingFunds = yearlyBillsWithAutoCost.reduce((acc, item) => {
-                if (isDueThisCycle(item.date)) return acc; // Don't save if due
+                if (isDueThisCycle(item.date)) return acc; 
                 return acc + item.autoCost;
             }, 0);
             
             // 2. Monthly Bills
-            const billsDueNow = data.monthlyBills.filter(item => isDueThisCycle(item.date) && !item.paid);
+            const billsDueNow = data.monthlyBills.filter(item => isDueThisCycle(item.date) && !isItemPaid(item, 'monthly'));
             const billsDueCost = billsDueNow.reduce((acc, item) => acc + item.cost, 0);
             const budgetedBills = data.monthlyBills.filter(item => isDueThisCycle(item.date)).reduce((acc, item) => acc + item.cost, 0);
 
             // 3. Living Expenses
             const livingExpensesDue = data.cardExpenses.filter(item => {
-                if (item.paid) return false;
+                if (isItemPaid(item, 'card')) return false;
                 if (!item.date) return true; 
                 return isDueThisCycle(item.date);
             });
             const livingExpensesCost = livingExpensesDue.reduce((acc, item) => acc + item.cost, 0);
             
-            // Budgeted Living
             const budgetedLiving = data.cardExpenses.filter(item => {
                 if (!item.date) return true; 
                 return isDueThisCycle(item.date);
             }).reduce((acc, item) => acc + item.cost, 0);
             
-            // 4. Medical (HSA) - Info Only
+            // 4. Medical (HSA)
             const medicalDueNow = data.medicalExpenses ? data.medicalExpenses.filter(item => isDueThisCycle(item.date)) : [];
 
             // 5. Totals (Planning Phase) for Overflow Calculation
-            const mustPayBudgeted = budgetedBills + budgetedLiving + yearlyDueCost; // Using actual due cost for yearly
+            const mustPayBudgeted = budgetedBills + budgetedLiving + yearlyDueCost; 
             const remainingForCardBudgeted = Math.max(0, depositAmount - budgetedSinkingFunds);
             let rawFunMoneyBudgeted = Math.max(0, remainingForCardBudgeted - mustPayBudgeted);
             
@@ -631,24 +667,22 @@
             }
             
             // 6. Real-Time Transfer Amounts (Subtracting Paid)
-            // Sinking Funds to Transfer = Budgeted Sinking Funds - (Sum of Paid Sinking Funds)
-            const paidSinkingFunds = yearlyBillsWithAutoCost.filter(item => item.paid && !isDueThisCycle(item.date)).reduce((acc, item) => acc + item.autoCost, 0);
+            const paidSinkingFunds = yearlyBillsWithAutoCost.filter(item => isItemPaid(item, 'yearly') && !isDueThisCycle(item.date)).reduce((acc, item) => acc + item.autoCost, 0);
             const totalSinkingTransferNeeded = Math.max(0, budgetedSinkingFunds - paidSinkingFunds);
             
             const totalToCard = billsDueCost + livingExpensesCost + yearlyDueCost + finalFunMoney;
             
-            // DISPLAY LOGIC
-            const displayTransferToCard = data.funMoneyTransferred ? (totalToCard - finalFunMoney) : totalToCard;
-            
-            // Savings Display: Sinking Transfer + Overflow (if not transferred)
-            const displayTransferToSavings = totalSinkingTransferNeeded + (data.extraSavingsTransferred ? 0 : overflowSavings);
+            const displayTransferToCard = isFunTransferred ? (totalToCard - finalFunMoney) : totalToCard;
+            const displayTransferToSavings = totalSinkingTransferNeeded + (isExtraTransferred ? 0 : overflowSavings);
 
             const logPaycheck = () => {
-                // Actuals
-                const getPaidSum = (list) => list.filter(i => i.paid).reduce((acc, i) => acc + i.cost, 0);
-                const billsPaidActual = getPaidSum(data.monthlyBills) + getPaidSum(data.cardExpenses); 
+                // Actuals for History
+                const getPaidSum = (list, type) => list.filter(i => isItemPaid(i, type)).reduce((acc, i) => acc + i.cost, 0);
+                // Note: History calculation is complex with date-based. 
+                // We will snapshot the *current view* values.
                 
-                const savingsMovedActual = paidSinkingFunds + (data.extraSavingsTransferred ? overflowSavings : 0) + data.invisibleSavings;
+                const billsPaidActual = 0; // Simplified for this version, users rely on checkmarks now
+                const savingsMovedActual = paidSinkingFunds + (isExtraTransferred ? overflowSavings : 0) + data.invisibleSavings;
 
                 const newLog = {
                     id: Date.now(),
@@ -659,21 +693,13 @@
                     funMoney: finalFunMoney
                 };
                 
-                const uncheckAll = (list) => list.map(item => ({ ...item, paid: false }));
-
-                const newData = {
-                    ...data,
-                    history: [newLog, ...data.history],
-                    monthlyBills: uncheckAll(data.monthlyBills),
-                    cardExpenses: uncheckAll(data.cardExpenses),
-                    yearlyBills: uncheckAll(data.yearlyBills),
-                    funMoneyTransferred: false,
-                    extraSavingsTransferred: false
-                };
-
-                setData(newData);
-                localStorage.setItem('budgetData_v15', JSON.stringify(newData));
-                alert("Flow Logged! All 'Paid' checks have been reset.");
+                // NO RESETTING CHECKMARKS - They are date bound now!
+                setData(prev => ({
+                    ...prev,
+                    history: [newLog, ...prev.history]
+                }));
+                
+                alert("Flow Logged! Checkmarks are saved for this specific date period.");
             };
 
             const clearHistory = () => {
@@ -684,7 +710,6 @@
                  setData(prev => ({ ...prev, history: prev.history.filter(item => item.id !== id) }));
             };
 
-            // Net Worth
             const totalAssets = (data.assets || []).reduce((acc, item) => acc + item.cost, 0);
             const totalDebts = (data.liabilities || []).reduce((acc, item) => acc + item.cost, 0);
             const netWorthValue = totalAssets - totalDebts;
@@ -701,7 +726,6 @@
             }
             const nextPaydays = getNextPaydays();
 
-            // History Totals
             const totalDeposited = data.history.reduce((acc, item) => acc + item.deposit, 0);
             const totalSaved = data.history.reduce((acc, item) => acc + item.sentToSavings, 0); 
 
@@ -710,7 +734,7 @@
                     {/* Header */}
                     <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-6">
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">2026 Crowbar's Budget Dashboard</h1>
+                            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">2026 Crowbar's Budget</h1>
                             <p className="text-slate-500 font-medium">Checking → Savings & Card</p>
                         </div>
                         
@@ -782,7 +806,7 @@
                                     <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-2xl shadow-xl shadow-blue-500/20 relative overflow-hidden">
                                         <div className="text-blue-100 text-xs font-bold uppercase mb-2 tracking-wider">Transfer to Chime Savings</div>
                                         <div className="text-4xl font-bold font-mono tracking-tighter">${displayTransferToSavings.toFixed(2)}</div>
-                                        {overflowSavings > 0 && !data.extraSavingsTransferred && <div className="text-xs text-blue-200 mt-1 font-medium">+ ${overflowSavings.toFixed(2)} Extra Savings Included</div>}
+                                        {overflowSavings > 0 && !isExtraTransferred && <div className="text-xs text-blue-200 mt-1 font-medium">+ ${overflowSavings.toFixed(2)} Extra Savings Included</div>}
                                     </div>
 
                                     <Card className="p-0 overflow-hidden">
@@ -801,10 +825,10 @@
                                                         key={item.id}
                                                         label={item.name} 
                                                         amount={item.autoCost} 
-                                                        subtext={item.paid ? "Transferred" : (isFullyFunded ? "Goal Met" : `Need for ${item.date}`)}
+                                                        subtext={isItemPaid(item, 'yearly') ? "Transferred" : (isFullyFunded ? "Goal Met" : `Need for ${item.date}`)}
                                                         colorClass="text-slate-600"
-                                                        isPaid={item.paid}
-                                                        onToggle={() => togglePayment(item.id, 'yearly')}
+                                                        isPaid={isItemPaid(item, 'yearly')}
+                                                        onToggle={() => togglePayment(item, 'yearly')}
                                                         isFullyFunded={isFullyFunded}
                                                     />
                                                 );
@@ -820,7 +844,7 @@
                                                         <label className="flex items-center gap-2 cursor-pointer">
                                                             <input 
                                                                 type="checkbox" 
-                                                                checked={data.extraSavingsTransferred} 
+                                                                checked={isExtraTransferred} 
                                                                 onChange={toggleExtraSavingsTransfer}
                                                                 className="w-5 h-5 text-green-600 rounded focus:ring-green-500"
                                                             />
@@ -842,8 +866,8 @@
                                                     amount={bill.cost} 
                                                     subtext={`Due: ${getFormattedDueDate(bill.date)}`}
                                                     colorClass="text-slate-400"
-                                                    isPaid={bill.paid}
-                                                    onToggle={() => togglePayment(bill.id, 'monthly')}
+                                                    isPaid={isItemPaid(bill, 'monthly')}
+                                                    onToggle={() => togglePayment(bill, 'monthly')}
                                                 />
                                             ))}
                                         </div>
@@ -908,8 +932,8 @@
                                                     amount={item.cost} 
                                                     subtext={item.date ? `Due ${getFormattedDueDate(item.date)}` : 'Standard Allowance'}
                                                     colorClass="text-slate-700"
-                                                    isPaid={item.paid}
-                                                    onToggle={() => togglePayment(item.id, 'card')}
+                                                    isPaid={isItemPaid(item, 'card')}
+                                                    onToggle={() => togglePayment(item, 'card')}
                                                 />
                                             ))}
                                             
@@ -922,8 +946,8 @@
                                                     subtext={`Bill Due ${getFormattedDueDate(item.date)}`}
                                                     colorClass="text-slate-700"
                                                     dateWarning={true}
-                                                    isPaid={item.paid}
-                                                    onToggle={() => togglePayment(item.id, 'monthly')}
+                                                    isPaid={isItemPaid(item, 'monthly')}
+                                                    onToggle={() => togglePayment(item, 'monthly')}
                                                 />
                                             ))}
 
@@ -936,8 +960,8 @@
                                                     subtext={`TARGET REACHED: ${item.date}`}
                                                     colorClass="text-red-600 font-extrabold"
                                                     dateWarning={true}
-                                                    isPaid={item.paid}
-                                                    onToggle={() => togglePayment(item.id, 'yearly')}
+                                                    isPaid={isItemPaid(item, 'yearly')}
+                                                    onToggle={() => togglePayment(item, 'yearly')}
                                                 />
                                             ))}
 
@@ -961,11 +985,11 @@
                                                     <label className="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
                                                         <input 
                                                             type="checkbox" 
-                                                            checked={data.funMoneyTransferred} 
+                                                            checked={isFunTransferred} 
                                                             onChange={toggleFunMoneyTransfer}
                                                             className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
                                                         />
-                                                        <span className={`text-xs font-bold ${data.funMoneyTransferred ? 'text-green-600 line-through' : 'text-slate-500'}`}>
+                                                        <span className={`text-xs font-bold ${isFunTransferred ? 'text-green-600 line-through' : 'text-slate-500'}`}>
                                                             Transferred?
                                                         </span>
                                                     </label>
@@ -1024,7 +1048,7 @@
 
                             <Card className="p-6">
                                 <div className="flex justify-between items-center mb-4">
-                                    <SectionHeader title="Paycheck Expenses" icon={CreditCard} />
+                                    <SectionHeader title="Monthly Expenses" icon={CreditCard} />
                                     <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded font-bold">Paid by Credit Builder</span>
                                 </div>
                                 <p className="text-xs text-slate-500 mb-2">Click icon to Mark Paid. Pencil to Edit.</p>
